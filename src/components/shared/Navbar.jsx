@@ -16,8 +16,9 @@ const Navbar = () => {
   const { totalItems } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const isAdmin = session?.user?.role === "admin";
   const canManage =
-    session?.user?.role === "vendor" || session?.user?.role === "admin";
+    session?.user?.role === "vendor" || isAdmin;
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -30,6 +31,7 @@ const Navbar = () => {
           { href: "/manage-orders", label: "Kitchen Orders" },
         ]
       : []),
+    ...(isAdmin ? [{ href: "/manage-users", label: "Manage Users" }] : []),
     ...(session ? [{ href: "/dashboard", label: "Dashboard" }] : []),
   ];
 
@@ -42,8 +44,11 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200">
-      <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 font-extrabold text-xl text-stone-900">
+      <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 font-extrabold text-xl text-stone-900 shrink-0"
+        >
           <span className="p-2 rounded-xl bg-red-600 text-white">
             <Pizza className="w-5 h-5" />
           </span>
@@ -53,14 +58,14 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden lg:flex items-center gap-5">
+        <div className="hidden lg:flex items-center gap-4">
           {navLinks.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium transition ${
+                className={`text-sm font-medium whitespace-nowrap transition ${
                   active
                     ? "text-red-600 font-semibold"
                     : "text-stone-600 hover:text-stone-900"
@@ -73,7 +78,7 @@ const Navbar = () => {
         </div>
 
         {/* Desktop Cart & Auth */}
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           <Link
             href="/cart"
             className="relative p-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-800 transition"
@@ -113,7 +118,7 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -123,13 +128,13 @@ const Navbar = () => {
             <>
               <Link
                 href="/sign-in"
-                className="px-4 py-2 text-sm font-medium text-stone-700 hover:text-stone-900"
+                className="px-4 py-2 text-sm font-medium text-stone-700 hover:text-stone-900 whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 href="/sign-up"
-                className="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition"
+                className="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition whitespace-nowrap"
               >
                 Register
               </Link>
@@ -142,6 +147,7 @@ const Navbar = () => {
           <Link
             href="/cart"
             className="relative p-2 rounded-xl border border-stone-200 text-stone-800"
+            aria-label="Shopping Cart"
           >
             <ShoppingCart className="w-5 h-5" />
             {totalItems > 0 && (
@@ -181,7 +187,7 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full py-2 text-sm font-medium rounded-lg border border-stone-300 text-stone-800"
+                className="w-full py-2 text-sm font-medium rounded-lg border border-stone-300 text-stone-800 cursor-pointer"
               >
                 Sign Out ({session.user.name})
               </button>
