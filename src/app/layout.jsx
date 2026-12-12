@@ -1,16 +1,20 @@
 import "./globals.css";
 import { Toaster } from "sonner";
+import Navbar from "@/components/shared/Navbar";
+import Footer from "@/components/shared/Footer";
 
 export const metadata = {
-  title: "Full-Stack Starter",
-  description: "Next.js + Express + Better Auth + Stripe",
+  title: "PizzaPalace | Wood-Fired Artisan Pizzas",
+  description: "Order fresh artisan pizzas or manage your vendor menu on PizzaPalace.",
 };
 
 const RootLayout = ({ children }) => {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-gray-50 text-gray-900">
-        {children}
+      <body className="min-h-screen flex flex-col bg-stone-50 text-stone-900">
+        <Navbar />
+        <div className="flex-1">{children}</div>
+        <Footer />
         <Toaster position="top-right" richColors />
       </body>
     </html>
