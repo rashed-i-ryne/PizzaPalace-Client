@@ -15,7 +15,7 @@ import {
 
 const CartPage = () => {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const { cart, updateQuantity, removeFromCart, clearCart, subtotal } = useCart();
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -30,6 +30,10 @@ const CartPage = () => {
   }, []);
 
   const validateCheckout = () => {
+    if (isPending) {
+      toast.info("Checking your session, please try again in a moment.");
+      return false;
+    }
     if (!session) {
       toast.error("Please sign in to complete your order.");
       router.push("/sign-in");
