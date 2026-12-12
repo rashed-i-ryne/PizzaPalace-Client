@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { fetchPizzaById } from "@/lib/pizzaApi";
+import { useCart } from "@/context/CartContext";
 
-const PizzaDetailsPage = () => {
+const PizzaDetailsContent = () => {
   const { id } = useParams();
   const router = useRouter();
+  const { addToCart } = useCart();
   const [pizza, setPizza] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -83,13 +85,6 @@ const PizzaDetailsPage = () => {
               <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500">
                 Toppings
               </h2>
-              <button
-                type="button"
-                onClick={() => addToCart(pizza, 1)}
-                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition cursor-pointer"
-              >
-                Add to Cart — ${Number(pizza.price).toFixed(2)}
-              </button>
               <div className="flex flex-wrap gap-2">
                 {pizza.toppings.map((topping, idx) => (
                   <span
@@ -103,12 +98,34 @@ const PizzaDetailsPage = () => {
             </div>
           )}
 
+          <button
+            type="button"
+            onClick={() => addToCart(pizza, 1)}
+            className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition cursor-pointer"
+          >
+            Add to Cart — ${Number(pizza.price).toFixed(2)}
+          </button>
+
           <p className="text-xs text-stone-400 pt-2">
             Kitchen: {pizza.creatorEmail || "PizzaPalace Official"}
           </p>
         </div>
       </div>
     </main>
+  );
+};
+
+const PizzaDetailsPage = () => {
+  return (
+    <Suspense
+      fallback={
+        <p className="p-10 text-center text-stone-600">
+          Loading pizza details...
+        </p>
+      }
+    >
+      <PizzaDetailsContent />
+    </Suspense>
   );
 };
 

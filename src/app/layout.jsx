@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { CartProvider } from "@/context/CartContext";
@@ -14,7 +15,13 @@ const RootLayout = ({ children }) => {
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-stone-50 text-stone-900">
         <CartProvider>
-          <Navbar />
+          <Suspense
+            fallback={
+              <header className="h-16 bg-white border-b border-stone-200" />
+            }
+          >
+            <Navbar />
+          </Suspense>
           <div className="flex-1">{children}</div>
           <Footer />
         </CartProvider>
