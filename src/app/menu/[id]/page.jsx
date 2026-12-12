@@ -30,7 +30,11 @@ const PizzaDetailsPage = () => {
   }, [id, router]);
 
   if (loading || !pizza) {
-    return <p className="p-10 text-center text-stone-600">Loading pizza details...</p>;
+    return (
+      <p className="p-10 text-center text-stone-600">
+        Loading pizza details...
+      </p>
+    );
   }
 
   return (
@@ -58,21 +62,34 @@ const PizzaDetailsPage = () => {
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700">
               {pizza.category}
             </span>
-            <span className="text-sm font-medium text-stone-500">{pizza.size}</span>
+            <span className="text-sm font-medium text-stone-500">
+              {pizza.size}
+            </span>
           </div>
 
-          <h1 className="text-3xl font-extrabold text-stone-900">{pizza.name}</h1>
+          <h1 className="text-3xl font-extrabold text-stone-900">
+            {pizza.name}
+          </h1>
           <p className="text-2xl font-bold text-red-600">
             ${Number(pizza.price).toFixed(2)}
           </p>
 
-          <p className="text-sm text-stone-600 leading-relaxed">{pizza.description}</p>
+          <p className="text-sm text-stone-600 leading-relaxed">
+            {pizza.description}
+          </p>
 
           {pizza.toppings?.length > 0 && (
             <div className="space-y-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500">
                 Toppings
               </h2>
+              <button
+                type="button"
+                onClick={() => addToCart(pizza, 1)}
+                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition cursor-pointer"
+              >
+                Add to Cart — ${Number(pizza.price).toFixed(2)}
+              </button>
               <div className="flex flex-wrap gap-2">
                 {pizza.toppings.map((topping, idx) => (
                   <span

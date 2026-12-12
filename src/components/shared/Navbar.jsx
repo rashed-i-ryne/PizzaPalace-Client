@@ -4,26 +4,30 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Pizza, Menu, X, LogOut, PlusCircle, Settings } from "lucide-react";
+import { Pizza, Menu, X, LogOut, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { useSession, signOut } from "@/lib/auth-client";
+import { useCart } from "@/context/CartContext";
 
 const Navbar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
+  const { totalItems } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const canManageMenu =
+  const canManage =
     session?.user?.role === "vendor" || session?.user?.role === "admin";
 
   const navLinks = [
     { href: "/", label: "Home" },
     { href: "/menu", label: "Menu" },
-    ...(canManageMenu
+    ...(session ? [{ href: "/orders", label: "My Orders" }] : []),
+    ...(canManage
       ? [
-          { href: "/add-pizza", label: "Add Pizza", icon: PlusCircle },
-          { href: "/manage-menu", label: "Manage Menu", icon: Settings },
+          { href: "/add-pizza", label: "Add Pizza" },
+          { href: "/manage-menu", label: "Manage Menu" },
+          { href: "/manage-orders", label: "Kitchen Orders" },
         ]
       : []),
     ...(session ? [{ href: "/dashboard", label: "Dashboard" }] : []),
@@ -39,7 +43,6 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200">
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 font-extrabold text-xl text-stone-900">
           <span className="p-2 rounded-xl bg-red-600 text-white">
             <Pizza className="w-5 h-5" />
@@ -50,7 +53,7 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden lg:flex items-center gap-5">
           {navLinks.map((link) => {
             const active = pathname === link.href;
             return (
@@ -69,8 +72,21 @@ const Navbar = () => {
           })}
         </div>
 
-        {/* Desktop Auth */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* Desktop Cart & Auth */}
+        <div className="hidden lg:flex items-center gap-3">
+          <Link
+            href="/cart"
+            className="relative p-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-800 transition"
+            aria-label="Shopping Cart"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {totalItems > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                {totalItems}
+              </span>
+            )}
+          </Link>
+
           {isPending ? (
             <div className="w-24 h-8 bg-stone-100 animate-pulse rounded-lg" />
           ) : session ? (
@@ -121,20 +137,33 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="md:hidden p-2 rounded-lg text-stone-700 hover:bg-stone-100"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        {/* Mobile Cart & Toggle */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <Link
+            href="/cart"
+            className="relative p-2 rounded-xl border border-stone-200 text-stone-800"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {totalItems > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                {totalItems}
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="p-2 rounded-lg text-stone-700 hover:bg-stone-100"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </nav>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-3">
+        <div className="lg:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-3">
           {navLinks.map((link) => (
             <Link
               key={link.href}
