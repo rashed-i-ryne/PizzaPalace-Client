@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Shield, Ban, CheckCircle2, Users } from "lucide-react";
+import { Search, Shield, Ban, CheckCircle2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -41,7 +41,7 @@ const ManageUsersPage = () => {
       setLoading(true);
       try {
         const data = await fetchAllUsers({ search, role: roleFilter });
-        setUsers(data);
+        setUsers(Array.isArray(data) ? data : []);
       } catch (err) {
         toast.error(err.message || "Unable to fetch users.");
       } finally {
@@ -52,6 +52,22 @@ const ManageUsersPage = () => {
     const timer = setTimeout(loadUsers, 250);
     return () => clearTimeout(timer);
   }, [session, search, roleFilter]);
+
+  const filteredUsers = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return users.filter((user) => {
+      const matchesRole =
+        roleFilter === "all" ||
+        (user.role || "customer").toLowerCase() === roleFilter.toLowerCase();
+
+      const matchesSearch =
+        !term ||
+        (user.name || "").toLowerCase().includes(term) ||
+        (user.email || "").toLowerCase().includes(term);
+
+      return matchesRole && matchesSearch;
+    });
+  }, [users, search, roleFilter]);
 
   const handleRoleChange = async (targetUser, nextRole) => {
     if (nextRole === targetUser.role) return;
@@ -71,12 +87,6 @@ const ManageUsersPage = () => {
 
   const handleBlockToggle = async (targetUser) => {
     const nextBlocked = !targetUser.isBlocked;
-    const actionLabel = nextBlocked ? "Block" : "Unblock";
-    const confirmed = window.confirm(
-      `${actionLabel} ${targetUser.name} (${targetUser.email})?`
-    );
-    if (!confirmed) return;
-
     setBusyId(targetUser._id);
     try {
       const updated = await toggleUserBlockRequest(targetUser._id, nextBlocked);
@@ -95,8 +105,15 @@ const ManageUsersPage = () => {
     }
   };
 
+  const clearFilters = () => {
+    setSearch("");
+    setRoleFilter("all");
+  };
+
   if (isPending || (!session && loading)) {
-    return <p className="p-10 text-center text-stone-600">Checking admin access...</p>;
+    return (
+      <p className="p-10 text-center text-stone-600">Checking admin access...</p>
+    );
   }
 
   return (
@@ -109,7 +126,8 @@ const ManageUsersPage = () => {
             <span>Manage Users &amp; Roles</span>
           </h1>
           <p className="text-sm text-stone-600">
-            Promote accounts to Vendor or Admin and block or restore user access.
+            Search by name or email, filter by role, and block or restore user
+            access.
           </p>
         </div>
 
@@ -121,14 +139,24 @@ const ManageUsersPage = () => {
               placeholder="Search name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-stone-300 bg-white text-sm"
+              className="w-full pl-10 pr-9 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium capitalize"
+            className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm font-medium capitalize focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             <option value="all">All Roles</option>
             {ROLE_OPTIONS.map((r) => (
@@ -137,8 +165,27 @@ const ManageUsersPage = () => {
               </option>
             ))}
           </select>
+
+          {(search || roleFilter !== "all") && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="px-3.5 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Results Count */}
+      {!loading && (
+        <p className="text-xs font-medium text-stone-500">
+          Showing {filteredUsers.length} user{filteredUsers.length === 1 ? "" : "s"}
+          {roleFilter !== "all" ? ` with role "${roleFilter}"` : ""}
+          {search.trim() ? ` matching "${search.trim()}"` : ""}
+        </p>
+      )}
 
       {/* Users Table */}
       {loading ? (
@@ -147,9 +194,20 @@ const ManageUsersPage = () => {
             <div key={n} className="h-16 rounded-2xl bg-stone-200 animate-pulse" />
           ))}
         </div>
-      ) : users.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-stone-600">
-          No users matched your search filter.
+      ) : filteredUsers.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center space-y-3">
+          <p className="text-stone-600 text-sm">
+            No users matched your search or role filter.
+          </p>
+          {(search || roleFilter !== "all") && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              Clear Filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto shadow-sm">
@@ -163,7 +221,7 @@ const ManageUsersPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-sm">
-              {users.map((user) => {
+              {filteredUsers.map((user) => {
                 const isSelf =
                   user._id === session?.user?.id || user.id === session?.user?.id;
                 const isBusy = busyId === user._id;
